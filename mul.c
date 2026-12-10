@@ -22,33 +22,43 @@ int is_mul(int M, int N, int A[N][M], int B[M][N], int C[N][N]);
 char mul_submit_desc[] = "Multiply submission";
 void mul_submit(int M, int N, int A[N][M], int B[M][N], int C[N][N])
 {
-    int i, j, ii, kk;
+    int i, j, ii, kk, kk0;
     int a, c0, c1, c2, c3, c4, c5, c6, c7;
 
     if (M == 32 && N == 32) {
-        for (i = 0; i < 32; i += 8) {           /* 输出行方向 8 行一块 */
-            for (j = 0; j < 32; j += 8) {       /* 输出列方向 8 列一块 */
-                for (ii = i; ii < i + 8; ii++) {
-                    /* 该输出行的 8 个部分和驻留寄存器 */
-                    c0 = 0; c1 = 0; c2 = 0; c3 = 0;
-                    c4 = 0; c5 = 0; c6 = 0; c7 = 0;
+        for (i = 0; i < 32; i += 8) {               /* 输出行块 */
+            for (j = 0; j < 32; j += 8) {           /* 输出列块 */
+                for (kk0 = 0; kk0 < 32; kk0 += 8) { /* k 块 */
+                    for (ii = i; ii < i + 8; ii++) {
+                        /* 该输出行的 8 个部分和驻留寄存器 */
+                        c0 = 0; c1 = 0; c2 = 0; c3 = 0;
+                        c4 = 0; c5 = 0; c6 = 0; c7 = 0;
 
-                    for (kk = 0; kk < 32; kk++) {
-                        a = A[ii][kk];           /* A 的一个元素连续用 8 次 */
-                        c0 += a * B[kk][j];
-                        c1 += a * B[kk][j + 1];
-                        c2 += a * B[kk][j + 2];
-                        c3 += a * B[kk][j + 3];
-                        c4 += a * B[kk][j + 4];
-                        c5 += a * B[kk][j + 5];
-                        c6 += a * B[kk][j + 6];
-                        c7 += a * B[kk][j + 7];
+                        /* 只扫本 k 块的 8 行：B 的 8 个块占 8 个不同组 */
+                        for (kk = kk0; kk < kk0 + 8; kk++) {
+                            a = A[ii][kk];           /* 连续用 8 次 */
+                            c0 += a * B[kk][j];
+                            c1 += a * B[kk][j + 1];
+                            c2 += a * B[kk][j + 2];
+                            c3 += a * B[kk][j + 3];
+                            c4 += a * B[kk][j + 4];
+                            c5 += a * B[kk][j + 5];
+                            c6 += a * B[kk][j + 6];
+                            c7 += a * B[kk][j + 7];
+                        }
+
+                        if (kk0 == 0) {              /* 第一个 k 块：写入 */
+                            C[ii][j]     = c0;  C[ii][j + 1] = c1;
+                            C[ii][j + 2] = c2;  C[ii][j + 3] = c3;
+                            C[ii][j + 4] = c4;  C[ii][j + 5] = c5;
+                            C[ii][j + 6] = c6;  C[ii][j + 7] = c7;
+                        } else {                     /* 后续 k 块：累加 */
+                            C[ii][j]     += c0;  C[ii][j + 1] += c1;
+                            C[ii][j + 2] += c2;  C[ii][j + 3] += c3;
+                            C[ii][j + 4] += c4;  C[ii][j + 5] += c5;
+                            C[ii][j + 6] += c6;  C[ii][j + 7] += c7;
+                        }
                     }
-                    /* C 的每个 8 元素行段 = 1 个块，只写一次 */
-                    C[ii][j]     = c0;  C[ii][j + 1] = c1;
-                    C[ii][j + 2] = c2;  C[ii][j + 3] = c3;
-                    C[ii][j + 4] = c4;  C[ii][j + 5] = c5;
-                    C[ii][j + 6] = c6;  C[ii][j + 7] = c7;
                 }
             }
         }
